@@ -50,6 +50,24 @@ export default function Settings({ data, update, first, onSaved }: Props) {
     URL.revokeObjectURL(a.href);
   }
 
+  /** キャッシュを使わずに最新の版を読み込み直す（記録は消さない） */
+  async function superReload() {
+    try {
+      if ('caches' in window) {
+        for (const k of await caches.keys()) await caches.delete(k);
+      }
+      if ('serviceWorker' in navigator) {
+        for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      }
+      await fetch(location.pathname, { cache: 'reload' });
+    } catch {
+      // 通信できなくても再読み込みはする
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('v', Date.now().toString(36));
+    location.replace(url.toString());
+  }
+
   async function importData(file: File) {
     try {
       const d = parseData(await file.text());
@@ -119,6 +137,8 @@ export default function Settings({ data, update, first, onSaved }: Props) {
             <input ref={fileRef} type="file" accept="application/json" hidden
               onChange={(e) => { const f = e.target.files?.[0]; if (f) importData(f); e.target.value = ''; }} />
           </div>
+          <button className="wide" onClick={superReload}>スーパーリロード（アプリを最新にする）</button>
+          <p className="small muted">画面が古いままのときに。記録は消えません。</p>
           <button className="danger" onClick={() => { if (confirm('すべての記録を消します。元に戻せません。よろしいですか？')) update(() => emptyData()); }}>
             すべて消す
           </button>
