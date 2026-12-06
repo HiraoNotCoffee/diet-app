@@ -115,6 +115,14 @@ ul { list-style: none; padding: 0; margin: 0; }
 .exercises li { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .ex-head { width: 100%; display: flex; justify-content: space-between; align-items: center; border: none; padding: 4px 0; background: none; text-align: left; }
 .ex-head em { font-style: normal; display: block; font-size: 0.75rem; color: var(--muted); }
+.ex-head { gap: 10px; }
+.ex-head .mark { font-size: 1.3rem; color: var(--accent); width: 1.4em; text-align: center; }
+.ex-name { flex: 1; }
+.exercises li.hard .mark, .exercises li.hard .ex-name em { color: var(--warn); }
+.exercises li.hard { background: var(--warn-soft); border-radius: 10px; }
+.how-toggle { font-size: 0.8rem; padding: 2px 0 2px 2.4em; }
+.big-btn { font-size: 1.1rem; padding: 14px; }
+.center { text-align: center; }
 .how { font-size: 0.88rem; background: var(--bg); padding: 8px 10px; border-radius: 8px; }
 
 .chart { width: 100%; height: auto; }

@@ -1,11 +1,12 @@
 import { adviseDay, dayTotal, mealSlot, mealsOn, weekAverage, weightTrend } from '../lib/analysis';
 import type { Targets } from '../lib/nutrition';
 import type { AppData, Food } from '../lib/types';
-import { estimateKcal, estimateMinutes, nextDayKey, planToday, sessionsThisWeek } from '../lib/workout';
+import { applySession, estimateKcal, estimateMinutes, makeResultItems, nextDayKey, planToday, sessionsThisWeek } from '../lib/workout';
 import { addDays } from '../lib/analysis';
 
 interface Props {
   data: AppData;
+  update: (f: (d: AppData) => AppData) => void;
   t: Targets;
   today: string;
   weight: number;
@@ -28,7 +29,7 @@ export function Bar({ label, value, target, unit }: { label: string; value: numb
   );
 }
 
-export default function Today({ data, t, today, weight, estTdee, allFoods, go }: Props) {
+export default function Today({ data, update, t, today, weight, estTdee, allFoods, go }: Props) {
   const total = dayTotal(data.meals, today);
   const remaining = t.kcal - total.kcal;
   const ms = mealsOn(data.meals, today);
@@ -93,7 +94,14 @@ export default function Today({ data, t, today, weight, estTdee, allFoods, go }:
             <small>約{minutes}分・約{estimateKcal(minutes, weight)}kcal</small></p>
         )}
         <p><small>この7日間: {weekCount} / {data.workout.daysPerWeek}回</small></p>
-        <button className="wide" onClick={() => go('workout')}>メニューを見る</button>
+        {!doneToday && (
+          <button className="primary wide" onClick={() => {
+            const dayKey = nextDayKey(data.workout);
+            const items = makeResultItems(plan, Object.fromEntries(plan.map((p) => [p.slot.key, 'done' as const])));
+            update((d) => ({ ...d, workout: applySession(d.workout, { date: today, dayKey, items, minutes }) }));
+          }}>✓ 全部できた</button>
+        )}
+        <button className="wide" onClick={() => go('workout')}>{doneToday ? '次回のメニューを見る' : 'メニューを見る・きつかった種目を付ける'}</button>
       </section>
 
       <section className="card">

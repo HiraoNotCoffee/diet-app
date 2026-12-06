@@ -43,7 +43,7 @@ export default function App() {
           <Settings data={data} update={update} first onSaved={() => setTab('today')} />
         ) : (
           <>
-            {tab === 'today' && <Today data={data} t={t} today={today} weight={weight} estTdee={estTdee}
+            {tab === 'today' && <Today data={data} update={update} t={t} today={today} weight={weight} estTdee={estTdee}
               allFoods={allFoods} go={(x: Tab) => setTab(x)} />}
             {tab === 'meal' && <MealLog data={data} update={update} today={today} allFoods={allFoods} t={t} />}
             {tab === 'weight' && <Weight data={data} update={update} today={today} profile={profile} />}

@@ -17,7 +17,8 @@ export default function Workout({ data, update, today, weight }: Props) {
   const w = data.workout;
   const dayKey = nextDayKey(w);
   const plan = planToday(w, dayKey);
-  const [results, setResults] = useState<Record<string, 'done' | 'hard'>>({});
+  // 全部できた前提。きつかった種目だけタップして切り替える
+  const [hard, setHard] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
   const minutes = estimateMinutes(plan);
   const last = w.sessions[w.sessions.length - 1];
@@ -26,10 +27,16 @@ export default function Workout({ data, update, today, weight }: Props) {
   const weekCount = sessionsThisWeek(w, today, addDays);
 
   function finish() {
+    const results = Object.fromEntries(plan.map((p) => [p.slot.key, hard.has(p.slot.key) ? 'hard' : 'done'] as const));
     const items = makeResultItems(plan, results);
-    if (!items.length) return;
     update((d) => ({ ...d, workout: applySession(d.workout, { date: today, dayKey, items, minutes }) }));
-    setResults({});
+    setHard(new Set());
+  }
+
+  function toggleHard(key: string) {
+    const next = new Set(hard);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setHard(next);
   }
 
   function setDays(n: number) {
@@ -54,24 +61,28 @@ export default function Workout({ data, update, today, weight }: Props) {
         {doneToday && <p className="good-text">今日は記録済みです。次回は下のメニューです。</p>}
         {restHint && !doneToday && <p className="small muted">昨日もトレーニングしています。筋肉痛が強ければ今日は休んでもOK。</p>}
         <ul className="exercises">
-          {plan.map((p) => (
-            <li key={p.slot.key}>
-              <button className="ex-head" onClick={() => setOpen(open === p.slot.key ? null : p.slot.key)}>
-                <span><em>{p.slot.label}</em>{p.variant.name}</span>
-                <strong>{p.target}{p.variant.unit}{p.variant.perSide ? '（左右）' : ''} × {p.sets}</strong>
-              </button>
-              {open === p.slot.key && <p className="how">{p.variant.how}</p>}
-              <div className="row">
-                <button className={`chip ${results[p.slot.key] === 'done' ? 'on' : ''}`}
-                  onClick={() => setResults({ ...results, [p.slot.key]: 'done' })}>できた</button>
-                <button className={`chip ${results[p.slot.key] === 'hard' ? 'on warn' : ''}`}
-                  onClick={() => setResults({ ...results, [p.slot.key]: 'hard' })}>きつかった・できなかった</button>
-              </div>
-            </li>
-          ))}
+          {plan.map((p) => {
+            const isHard = hard.has(p.slot.key);
+            return (
+              <li key={p.slot.key} className={isHard ? 'hard' : ''}>
+                <button className="ex-head" onClick={() => toggleHard(p.slot.key)}>
+                  <span className="mark">{isHard ? '△' : '✓'}</span>
+                  <span className="ex-name"><em>{p.slot.label}{isHard && '・きつかった'}</em>{p.variant.name}</span>
+                  <strong>{p.target}{p.variant.unit}{p.variant.perSide ? '（左右）' : ''} × {p.sets}</strong>
+                </button>
+                <button className="ghost how-toggle" onClick={() => setOpen(open === p.slot.key ? null : p.slot.key)}>
+                  {open === p.slot.key ? 'やり方を閉じる' : 'やり方'}
+                </button>
+                {open === p.slot.key && <p className="how">{p.variant.how}</p>}
+              </li>
+            );
+          })}
         </ul>
-        <button className="primary wide" disabled={!Object.keys(results).length} onClick={finish}>トレーニングを記録</button>
-        <p className="small muted">「できた」が続くと回数が増え、上限まで来たら一段むずかしい種目に進みます。「きつかった」が2回続いたら回数を少し戻します。</p>
+        <button className="primary wide big-btn" onClick={finish} disabled={doneToday}>
+          {doneToday ? '今日は記録済み' : hard.size === 0 ? '✓ 全部できた' : `記録する（きつかった ${hard.size}種目）`}
+        </button>
+        <p className="small muted center">きつかった・できなかった種目だけタップして△にしてから押してください。</p>
+        <p className="small muted">✓が続くと回数が増え、上限まで来たら一段むずかしい種目に進みます。△が2回続いたら回数を少し戻します。</p>
       </section>
 
       <section className="card">
