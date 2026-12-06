@@ -17,6 +17,9 @@ interface Props {
 
 const SLOTS: MealSlot[] = ['朝', '昼', '間食', '夜', '夜食'];
 
+/** いつも食べる物（記録が少ないうちも「よく食べるもの」に出す） */
+const FAVORITES = ['juwari-soba-sansasu', 'ginzake-yamasan', 'dole-apple'];
+
 export default function MealLog({ data, update, today, allFoods, t }: Props) {
   const [date, setDate] = useState(today);
   const [time, setTime] = useState(nowTime(new Date()));
@@ -32,8 +35,9 @@ export default function MealLog({ data, update, today, allFoods, t }: Props) {
   const frequent = useMemo(() => {
     const count = new Map<string, number>();
     for (const m of data.meals) count.set(m.foodId, (count.get(m.foodId) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
-      .map(([id]) => allFoods.find((f) => f.id === id)).filter((f): f is Food => !!f);
+    const ids = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+    for (const id of FAVORITES) if (!ids.includes(id)) ids.push(id);   // いつも食べる物は記録が少なくても出す
+    return ids.slice(0, 8).map((id) => allFoods.find((f) => f.id === id)).filter((f): f is Food => !!f);
   }, [data.meals, allFoods]);
 
   const results = useMemo(() => {
